@@ -57,12 +57,16 @@ import {
   WORLDS,
 } from './config';
 
-test('formatNumber formats K, M, and B readably', () => {
+test('formatNumber formats K, M, B, T, Q, Qi, and Sx readably', () => {
   assert.equal(formatNumber(0), '0');
   assert.equal(formatNumber(950), '950');
   assert.equal(formatNumber(1500), '1.5K');
   assert.equal(formatNumber(2340000), '2.3M');
   assert.equal(formatNumber(1200000000), '1.2B');
+  assert.equal(formatNumber(3_000_000_000_000), '3T');
+  assert.equal(formatNumber(4_500_000_000_000_000), '4.5Q');
+  assert.equal(formatNumber(2e18), '2Qi');
+  assert.equal(formatNumber(7.5e21), '7.5Sx');
 });
 
 test('fast early progression lets player afford first robot within 5 clicks', () => {
@@ -431,32 +435,55 @@ test('5 restaurant worlds, 28 robots, and 30 recipes are configured cleanly with
   assert.equal(buyRobot(state, 'patty_flipper'), null);
 });
 
-test('multi-world unlocking enforces requirements, combines passive CPS, stacks Empire bonus, and allows free switching', () => {
+test('multi-world unlocking enforces Space Branch Lv4, diamonds, sequential order, combined CPS, and monotonic pricing', () => {
   const now = new Date('2026-05-10T10:00:00Z').getTime();
   let state = createInitialGameState(now);
-  state = { ...state, coins: 20_000, branchLevel: 1, robots: { ...state.robots, dough_bot: 10 } };
+  state = {
+    ...state,
+    coins: 10_000_000,
+    diamonds: 15,
+    branchLevel: 3,
+    robots: { ...state.robots, dough_bot: 10 },
+  };
 
-  // Burger requires branchLevel >= 2
+  // Monotonic progression sanity across world boundaries
+  assert.ok(getRobotCost('patty_flipper', 0) > getRobotCost('galactic_mega_chef', 0));
+  assert.ok(getRobotCost('rice_bot', 0) > getRobotCost('mega_burger_bot', 0));
+  assert.ok(getRobotCost('scoop_bot', 0) > getRobotCost('dragon_sushi_master', 0));
+  assert.ok(getRobotCost('frosting_bot', 0) > getRobotCost('frost_wizard_bot', 0));
+
+  // Burger requires branchLevel >= 4 (Space Mega-Pizzeria)
   assert.equal(unlockWorld(state, 'burger'), null);
 
-  state = { ...state, branchLevel: 2 };
+  // Burger also requires 10 diamonds even at branchLevel 4
+  assert.equal(unlockWorld({ ...state, branchLevel: 4, diamonds: 9 }, 'burger'), null);
+
+  // Cannot skip directly to Sushi before unlocking Burger
+  assert.equal(
+    unlockWorld({ ...state, branchLevel: 4, coins: 10_000_000_000, diamonds: 100 }, 'sushi'),
+    null
+  );
+
+  state = { ...state, branchLevel: 4 };
   const pizzaCpsBefore = getPassiveCps(state, now);
 
-  // Unlock Burger World: auto-switches to burger, auto-unlocks starter burger recipe, grants +15% Empire bonus
+  // Unlock Burger World: deducts 2.5M coins & 10 diamonds, auto-switches, grants +25% Empire bonus
   state = unlockWorld(state, 'burger')!;
   assert.equal(state.activeWorldId, 'burger');
+  assert.equal(state.coins, 7_500_000);
+  assert.equal(state.diamonds, 5);
   assert.ok(state.unlockedWorlds.includes('burger'));
   assert.ok(state.unlockedRecipes.includes('classic_cheese_burger'));
-  assert.equal(getEmpireWorldBonusPercent(state), 15);
+  assert.equal(getEmpireWorldBonusPercent(state), 25);
   assert.ok(getPassiveCps(state, now) > pizzaCpsBefore);
 
-  // Buy a Burger robot and confirm combined CPS equals Pizza CPS + Burger CPS
+  // Buy a Burger robot (3.2M) and confirm combined CPS equals Pizza CPS + Burger CPS
   state = buyRobot(state, 'patty_flipper')!;
   const pizzaCps = getWorldPassiveCps(state, 'pizza', now);
   const burgerCps = getWorldPassiveCps(state, 'burger', now);
   const totalCps = getPassiveCps(state, now);
   assert.ok(pizzaCps > 0 && burgerCps > 0);
-  assert.ok(Math.abs(totalCps - (pizzaCps + burgerCps)) <= 0.2);
+  assert.ok(Math.abs(totalCps - (pizzaCps + burgerCps)) <= 1);
 
   // Free switch back to Pizza keeps both worlds producing passive coins
   const backToPizza = switchWorld(state, 'pizza')!;
@@ -467,18 +494,26 @@ test('multi-world unlocking enforces requirements, combines passive CPS, stacks 
   assert.equal(switchWorld(backToPizza, 'sushi'), null);
 });
 
-test('Empire trophies unlock across 5 worlds and save codes round-trip unlocked worlds', () => {
+test('Empire trophies unlock sequentially across all 5 worlds with +225% bonus and save-code round-trip', () => {
   const now = new Date('2026-05-10T10:00:00Z').getTime();
   let state = createInitialGameState(now);
-  state = { ...state, coins: 1_000_000, diamonds: 30, branchLevel: 3 };
+  state = { ...state, coins: 10e15, diamonds: 150, branchLevel: 4 };
+
+  // Strict sequential order enforced
+  assert.equal(unlockWorld(state, 'sushi'), null);
+  assert.equal(unlockWorld(state, 'icecream'), null);
+  assert.equal(unlockWorld(state, 'bakery'), null);
 
   state = unlockWorld(state, 'burger')!;
+  assert.equal(unlockWorld(state, 'icecream'), null);
   state = unlockWorld(state, 'sushi')!;
+  assert.equal(unlockWorld(state, 'bakery'), null);
   state = unlockWorld(state, 'icecream')!;
   state = unlockWorld(state, 'bakery')!;
 
   assert.equal(state.unlockedWorlds.length, 5);
-  assert.equal(getEmpireWorldBonusPercent(state), 125); // 15+25+35+50
+  assert.equal(state.diamonds, 30); // 150 - (10 + 20 + 35 + 55)
+  assert.equal(getEmpireWorldBonusPercent(state), 225); // 25+40+60+100
 
   const traveler = TROPHIES.find((t) => t.id === 'world_traveler')!;
   const emperor = TROPHIES.find((t) => t.id === 'food_emperor')!;

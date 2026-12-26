@@ -11,6 +11,7 @@ import {
 import { CustomerTypeId, GameState, RecipeId, RobotId, VipOrderState } from '../game/types';
 import { MushroomCartSvg } from './MushroomMiniGame';
 import { CustomerSprite, DecorIcon, PetSprite, RobotSprite } from './svg/CharacterSprites';
+import { DynamicShadowContext } from './svg/Character3DDefs';
 import { CoinIcon, DiamondIcon, PizzaArt } from './svg/PizzaIcons';
 
 export interface FloatingCoinPopup {
@@ -110,7 +111,7 @@ export const PizzeriaStage: React.FC<PizzeriaStageProps> = ({
   const splitIdx = Math.ceil(ownedGround.length / 2);
   const rightKitchenRobots = ownedGround.slice(0, splitIdx);
   const leftKitchenRobots = ownedGround.slice(splitIdx);
-  const groundRobotSize = ownedGround.length >= 5 ? 58 : ownedGround.length >= 3 ? 68 : 76;
+  const groundRobotSize = ownedGround.length >= 5 ? 64 : ownedGround.length >= 3 ? 74 : 84;
 
   const feverDrops = [
     { left: '8%', delay: '0s', emoji: worldDef.emoji },
@@ -138,12 +139,13 @@ export const PizzeriaStage: React.FC<PizzeriaStageProps> = ({
           : 'bg-gradient-to-r from-[#FB7185] via-[#F43F5E] to-[#FB7185] border-[#881337]';
 
   return (
-    <div
-      data-testid="pizzeria-stage"
-      data-branch-level={state.branchLevel}
-      data-world={state.activeWorldId}
-      className="relative w-full h-full min-h-[272px] sm:min-h-[340px] rounded-3xl overflow-hidden border-[3px] border-[#2B1B17] select-none shadow-md"
-    >
+    <DynamicShadowContext.Provider value={true}>
+      <div
+        data-testid="pizzeria-stage"
+        data-branch-level={state.branchLevel}
+        data-world={state.activeWorldId}
+        className="stage-3d relative w-full h-full min-h-[272px] sm:min-h-[340px] rounded-3xl overflow-hidden border-[3px] border-[#2B1B17] select-none shadow-md"
+      >
       {/* ==================== WORLD 1: ROBO-PIZZA (4 EVOLUTION LEVELS) ==================== */}
       {isPizzaWorld && state.branchLevel === 1 && (
         <div className="absolute inset-0 bg-gradient-to-b from-[#60C5F1] via-[#BAE6FD] to-[#FEF3C7]">
@@ -555,63 +557,162 @@ export const PizzeriaStage: React.FC<PizzeriaStageProps> = ({
         </div>
       )}
 
-      {/* SKY-PATROLLING FLYING ROBOTS (Delivery Drone, Rocket Courier, Sprinkle Drone) */}
+      {/* SKY-PATROLLING FLYING ROBOTS (with 3D banking + synchronized projected floor shadows) */}
       {ownedFlyers.map((robot, idx) => (
-        <div
-          key={robot.id}
-          data-testid={`stage-robot-${robot.id}`}
-          className="absolute left-1/2 -translate-x-1/2 z-20 pointer-events-none w-48 sm:w-64 flex justify-center"
-          style={{ top: idx === 0 ? '52px' : '84px' }}
-        >
+        <React.Fragment key={robot.id}>
           <div
-            className="animate-drone-patrol"
-            style={{ animationDelay: `${idx * 1.1}s` }}
+            data-testid={`stage-robot-${robot.id}`}
+            className="absolute left-1/2 -translate-x-1/2 z-20 pointer-events-none w-48 sm:w-64 flex justify-center"
+            style={{ top: idx === 0 ? '48px' : '82px' }}
           >
-            <RobotSprite id={robot.id} size={70} hatId={state.equippedHatId} />
+            <div
+              className="actor-3d animate-drone-patrol"
+              style={{
+                animationDelay: `${idx * 1.1}s`,
+                filter: isDarkStage
+                  ? 'drop-shadow(0 12px 10px rgba(56,189,248,0.28))'
+                  : 'drop-shadow(0 14px 10px rgba(15,23,42,0.22))',
+              }}
+            >
+              <RobotSprite id={robot.id} size={78} hatId={state.equippedHatId} />
+            </div>
           </div>
-        </div>
+          {/* Projected Altitude Shadow gliding across the open kitchen floor beneath the drone */}
+          <div
+            aria-hidden="true"
+            className="absolute bottom-[34.5%] left-1/2 -translate-x-1/2 z-10 pointer-events-none w-52 sm:w-72 flex justify-center"
+          >
+            <div
+              className="w-18 sm:w-22 h-3.5 rounded-full blur-[3px] animate-drone-shadow"
+              style={{
+                animationDelay: `${idx * 1.1}s`,
+                background: isDarkStage
+                  ? 'radial-gradient(ellipse at center, rgba(2,6,23,0.78) 0%, rgba(56,189,248,0.22) 65%, transparent 100%)'
+                  : 'radial-gradient(ellipse at center, rgba(43,27,23,0.46) 0%, rgba(43,27,23,0.16) 62%, transparent 100%)',
+              }}
+            />
+          </div>
+        </React.Fragment>
       ))}
 
-      {/* ROBOT KITCHEN ROW (behind the counter — dynamic for all 5 restaurant worlds!) */}
+      {/* ROBOT KITCHEN ROW (behind the counter — 3D staggered motion + synchronized contact shadows) */}
       <div className="absolute bottom-[33%] inset-x-3 sm:inset-x-7 z-10 flex items-end justify-between pointer-events-none">
         {/* Right Kitchen Station (in RTL) */}
         <div className="flex items-end gap-0.5 sm:gap-2">
-          {rightKitchenRobots.map((robot) => (
-            <div key={robot.id} data-testid={`stage-robot-${robot.id}`} className="relative">
-              <RobotSprite
-                id={robot.id}
-                size={groundRobotSize}
-                hatId={state.equippedHatId}
-              />
-            </div>
-          ))}
+          {rightKitchenRobots.map((robot, idx) => {
+            const delay = `${idx * 0.42}s`;
+            return (
+              <div
+                key={robot.id}
+                data-testid={`stage-robot-${robot.id}`}
+                className="relative flex flex-col items-center"
+              >
+                <div
+                  className={`actor-3d transition-transform duration-150 ${
+                    ovenFlash ? '-translate-y-1.5 scale-105' : 'scale-100'
+                  }`}
+                >
+                  <div
+                    className="actor-3d animate-robot-3d"
+                    style={{
+                      animationDelay: delay,
+                      filter: isDarkStage
+                        ? 'drop-shadow(0 6px 8px rgba(56,189,248,0.22))'
+                        : 'drop-shadow(0 6px 6px rgba(15,23,42,0.22))',
+                    }}
+                  >
+                    <RobotSprite
+                      id={robot.id}
+                      size={groundRobotSize}
+                      hatId={state.equippedHatId}
+                    />
+                  </div>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="-mt-2.5 w-11 sm:w-13 h-2.5 rounded-full blur-[2px] animate-shadow-robot"
+                  style={{
+                    animationDelay: delay,
+                    background: isDarkStage
+                      ? 'radial-gradient(ellipse at center, rgba(2,6,23,0.85) 0%, rgba(15,23,42,0.35) 65%, transparent 100%)'
+                      : 'radial-gradient(ellipse at center, rgba(43,27,23,0.58) 0%, rgba(43,27,23,0.2) 65%, transparent 100%)',
+                  }}
+                />
+              </div>
+            );
+          })}
         </div>
 
         {/* Left Kitchen Station (in RTL) */}
         <div className="flex items-end gap-0.5 sm:gap-2">
-          {leftKitchenRobots.map((robot) => (
-            <div
-              key={robot.id}
-              data-testid={`stage-robot-${robot.id}`}
-              className={`relative transition-transform duration-150 ${
-                robot.id === 'turbo_oven' && ovenFlash ? 'scale-110' : 'scale-100'
-              }`}
-            >
-              <RobotSprite
-                id={robot.id}
-                size={groundRobotSize}
-                hatId={state.equippedHatId}
-              />
-            </div>
-          ))}
+          {leftKitchenRobots.map((robot, idx) => {
+            const delay = `${(idx + rightKitchenRobots.length) * 0.42}s`;
+            return (
+              <div
+                key={robot.id}
+                data-testid={`stage-robot-${robot.id}`}
+                className="relative flex flex-col items-center"
+              >
+                <div
+                  className={`actor-3d transition-transform duration-150 ${
+                    ovenFlash
+                      ? robot.id === 'turbo_oven'
+                        ? '-translate-y-2 scale-110'
+                        : '-translate-y-1.5 scale-105'
+                      : 'scale-100'
+                  }`}
+                >
+                  <div
+                    className="actor-3d animate-robot-3d"
+                    style={{
+                      animationDelay: delay,
+                      filter: isDarkStage
+                        ? 'drop-shadow(0 6px 8px rgba(56,189,248,0.22))'
+                        : 'drop-shadow(0 6px 6px rgba(15,23,42,0.22))',
+                    }}
+                  >
+                    <RobotSprite
+                      id={robot.id}
+                      size={groundRobotSize}
+                      hatId={state.equippedHatId}
+                    />
+                  </div>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="-mt-2.5 w-11 sm:w-13 h-2.5 rounded-full blur-[2px] animate-shadow-robot"
+                  style={{
+                    animationDelay: delay,
+                    background: isDarkStage
+                      ? 'radial-gradient(ellipse at center, rgba(2,6,23,0.85) 0%, rgba(15,23,42,0.35) 65%, transparent 100%)'
+                      : 'radial-gradient(ellipse at center, rgba(43,27,23,0.58) 0%, rgba(43,27,23,0.2) 65%, transparent 100%)',
+                  }}
+                />
+              </div>
+            );
+          })}
 
           {/* Starter Kitchen Appliance when world has no oven/ground robot yet */}
           {showDefaultPizzaOven && (
             <div
               data-testid="stage-default-oven"
-              className={`relative transition-transform duration-150 ${ovenFlash ? 'scale-110' : 'scale-100'}`}
+              className="relative flex flex-col items-center"
             >
-              <RobotSprite id="turbo_oven" size={72} hatId={null} />
+              <div
+                className={`actor-3d transition-transform duration-150 ${
+                  ovenFlash ? '-translate-y-1.5 scale-110' : 'scale-100'
+                }`}
+              >
+                <RobotSprite id="turbo_oven" size={80} hatId={null} />
+              </div>
+              <div
+                aria-hidden="true"
+                className="-mt-2.5 w-14 h-2.5 rounded-full blur-[2px]"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at center, rgba(43,27,23,0.58) 0%, rgba(43,27,23,0.18) 65%, transparent 100%)',
+                }}
+              />
             </div>
           )}
 
@@ -631,11 +732,22 @@ export const PizzeriaStage: React.FC<PizzeriaStageProps> = ({
         </div>
       </div>
 
+      {/* 3D Floor Shadow cast beneath the Restaurant Counter */}
+      <div
+        aria-hidden="true"
+        className="absolute bottom-[19.5%] inset-x-7 sm:inset-x-12 h-5 z-10 rounded-full blur-[4px] pointer-events-none"
+        style={{
+          background: isDarkStage
+            ? 'radial-gradient(ellipse at center, rgba(2,6,23,0.78) 0%, rgba(2,6,23,0.22) 70%, transparent 100%)'
+            : 'radial-gradient(ellipse at center, rgba(43,27,23,0.36) 0%, rgba(43,27,23,0.1) 70%, transparent 100%)',
+        }}
+      />
+
       {/* RESTAURANT COUNTER */}
       <div
-        className={`absolute bottom-[22%] inset-x-4 sm:inset-x-8 h-12 sm:h-14 z-15 rounded-2xl border-[3px] flex items-center justify-between px-4 sm:px-6 ${counterClass}`}
+        className={`absolute bottom-[22%] inset-x-4 sm:inset-x-8 h-12 sm:h-14 z-15 rounded-2xl border-[3px] shadow-[0_12px_18px_-6px_rgba(15,23,42,0.42)] flex items-center justify-between px-4 sm:px-6 ${counterClass}`}
       >
-        <div className="absolute -top-1.5 inset-x-2 h-3 rounded-full bg-[#FFFDF7]/90 border-2 border-[#2B1B17]" />
+        <div className="absolute -top-1.5 inset-x-2 h-3 rounded-full bg-gradient-to-b from-[#FFFFFF] to-[#F3E8D2] border-2 border-[#2B1B17] shadow-xs" />
 
         {/* Fresh Signature Dish sitting on the counter */}
         <div className="flex items-end gap-2.5 -mt-6 z-20">
@@ -730,13 +842,37 @@ export const PizzeriaStage: React.FC<PizzeriaStageProps> = ({
                 </span>
               </div>
             </div>
-            <div className="animate-customer-bob group-active:scale-95 transition-transform">
-              <CustomerSprite type={vipOrder.type} size={96} />
+            <div className="relative flex flex-col items-center">
+              <div
+                className="actor-3d animate-customer-bob group-hover:scale-105 group-active:scale-95 transition-transform"
+                style={{
+                  filter: 'drop-shadow(0 8px 12px rgba(250,204,21,0.38))',
+                }}
+              >
+                <CustomerSprite type={vipOrder.type} size={108} />
+              </div>
+              {/* Golden VIP 3D Floor Spotlight Halo + Dynamic Contact Shadow */}
+              <div
+                aria-hidden="true"
+                className="-mt-4 w-28 h-5 rounded-full blur-[3px] animate-vip-aura pointer-events-none"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at center, rgba(250,204,21,0.65) 0%, rgba(250,204,21,0.18) 65%, transparent 100%)',
+                }}
+              />
+              <div
+                aria-hidden="true"
+                className="-mt-4 w-20 h-3.5 rounded-full blur-[2px] animate-shadow-customer pointer-events-none"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at center, rgba(15,23,42,0.62) 0%, rgba(15,23,42,0.22) 65%, transparent 100%)',
+                }}
+              />
             </div>
           </button>
         ) : (
           <div className="flex flex-col items-center pointer-events-none">
-            <div className="relative mb-1 px-3 py-1.5 rounded-2xl bg-[#FFFDF7] border-[2.5px] border-[#2B1B17] shadow-md flex items-center gap-2">
+            <div className="relative mb-0.5 px-3 py-1.5 rounded-2xl bg-[#FFFDF7] border-[2.5px] border-[#2B1B17] shadow-md flex items-center gap-2">
               <PizzaArt recipeId={wantedRecipe} size={34} />
               <div className="text-right">
                 <div className="text-[11px] font-bold text-[#78350F] leading-tight">
@@ -749,11 +885,33 @@ export const PizzeriaStage: React.FC<PizzeriaStageProps> = ({
               <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-[#FFFDF7] border-b-[2.5px] border-r-[2.5px] border-[#2B1B17] rotate-45" />
             </div>
 
-            <div
-              key={customerJoyKey}
-              className={customerJoyKey > 0 ? 'animate-customer-joy' : 'animate-customer-bob'}
-            >
-              <CustomerSprite type={currentCustomer.id} size={88} />
+            <div className="relative flex flex-col items-center">
+              <div
+                key={customerJoyKey}
+                className={`actor-3d ${
+                  customerJoyKey > 0 ? 'animate-customer-joy' : 'animate-customer-bob'
+                }`}
+                style={{
+                  filter: isDarkStage
+                    ? 'drop-shadow(0 8px 10px rgba(56,189,248,0.24))'
+                    : 'drop-shadow(0 8px 8px rgba(43,27,23,0.24))',
+                }}
+              >
+                <CustomerSprite type={currentCustomer.id} size={98} />
+              </div>
+              {/* Synchronized Inverse-Phase Floor Contact Shadow */}
+              <div
+                key={`shadow-${customerJoyKey}`}
+                aria-hidden="true"
+                className={`-mt-3.5 w-20 h-3.5 rounded-full blur-[2px] ${
+                  customerJoyKey > 0 ? 'animate-shadow-joy' : 'animate-shadow-customer'
+                }`}
+                style={{
+                  background: isDarkStage
+                    ? 'radial-gradient(ellipse at center, rgba(2,6,23,0.85) 0%, rgba(56,189,248,0.18) 65%, transparent 100%)'
+                    : 'radial-gradient(ellipse at center, rgba(43,27,23,0.58) 0%, rgba(43,27,23,0.18) 65%, transparent 100%)',
+                }}
+              />
             </div>
           </div>
         )}
@@ -814,12 +972,30 @@ export const PizzeriaStage: React.FC<PizzeriaStageProps> = ({
           )}
           <span
             key={petJoyKey}
-            className={`block pointer-events-none ${
+            className={`actor-3d block pointer-events-none ${
               petJoyKey > 0 ? 'animate-customer-joy' : 'animate-pet-trot'
             }`}
+            style={{
+              filter: isDarkStage
+                ? 'drop-shadow(0 6px 8px rgba(56,189,248,0.25))'
+                : 'drop-shadow(0 6px 6px rgba(43,27,23,0.22))',
+            }}
           >
-            <PetSprite id={activePetDef.id} size={62} />
+            <PetSprite id={activePetDef.id} size={72} />
           </span>
+          {/* Synchronized Roaming Ground Shadow */}
+          <span
+            key={`pet-shadow-${petJoyKey}`}
+            aria-hidden="true"
+            className={`-mt-2.5 block w-14 h-3 rounded-full blur-[2px] pointer-events-none ${
+              petJoyKey > 0 ? 'animate-shadow-joy' : 'animate-shadow-pet'
+            }`}
+            style={{
+              background: isDarkStage
+                ? 'radial-gradient(ellipse at center, rgba(2,6,23,0.82) 0%, rgba(56,189,248,0.16) 65%, transparent 100%)'
+                : 'radial-gradient(ellipse at center, rgba(43,27,23,0.52) 0%, rgba(43,27,23,0.16) 65%, transparent 100%)',
+            }}
+          />
         </button>
       )}
 
@@ -866,6 +1042,7 @@ export const PizzeriaStage: React.FC<PizzeriaStageProps> = ({
       <div className="sr-only">
         עולם {worldDef.name}, סניף רמה {state.branchLevel}, סה״כ {formatNumber(state.coins)} מטבעות
       </div>
-    </div>
+      </div>
+    </DynamicShadowContext.Provider>
   );
 };

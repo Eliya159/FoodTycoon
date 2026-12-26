@@ -153,16 +153,22 @@ export function createInitialGameState(nowMs: number = Date.now()): GameState {
 export function formatNumber(value: number): string {
   if (!Number.isFinite(value) || value < 0) return '0';
   if (value < 1000) return Math.floor(value).toString();
-  if (value < 1_000_000) {
-    const k = value / 1000;
-    return `${k >= 100 ? Math.floor(k) : k.toFixed(1).replace(/\.0$/, '')}K`;
+  const tiers: [number, string][] = [
+    [1e21, 'Sx'],
+    [1e18, 'Qi'],
+    [1e15, 'Q'],
+    [1e12, 'T'],
+    [1e9, 'B'],
+    [1e6, 'M'],
+    [1e3, 'K'],
+  ];
+  for (const [threshold, suffix] of tiers) {
+    if (value >= threshold) {
+      const scaled = value / threshold;
+      return `${scaled >= 100 ? Math.floor(scaled) : scaled.toFixed(1).replace(/\.0$/, '')}${suffix}`;
+    }
   }
-  if (value < 1_000_000_000) {
-    const m = value / 1_000_000;
-    return `${m >= 100 ? Math.floor(m) : m.toFixed(1).replace(/\.0$/, '')}M`;
-  }
-  const b = value / 1_000_000_000;
-  return `${b >= 100 ? Math.floor(b) : b.toFixed(1).replace(/\.0$/, '')}B`;
+  return Math.floor(value).toString();
 }
 
 export function getRobotCost(robotId: RobotId, currentLevel: number): number {

@@ -181,8 +181,8 @@ export const ShopPanel: React.FC<ShopPanelProps> = ({
                       : 'bg-[#FAF5EB] border-[#E8D8BE]'
                   }`}
                 >
-                <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#FFFDF7] border-2 border-[#E8D8BE] flex items-center justify-center">
-                  <RobotSprite id={robot.id} size={46} hatId={state.equippedHatId} />
+                <div className="pedestal-3d shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-b from-[#FFFFFF] via-[#FFF9EE] to-[#F1DFC1] border-2 border-[#E2C9A2] shadow-inner flex items-center justify-center">
+                  <RobotSprite id={robot.id} size={54} hatId={state.equippedHatId} />
                 </div>
 
                 <div className="flex-1 min-w-0">
@@ -290,8 +290,8 @@ export const ShopPanel: React.FC<ShopPanelProps> = ({
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="shrink-0 w-14 h-14 rounded-2xl bg-[#FFFDF7] border-2 border-[#E8D8BE] flex items-center justify-center">
-                          <PetSprite id={pet.id} size={50} />
+                        <div className="pedestal-3d shrink-0 w-16 h-16 rounded-2xl bg-gradient-to-b from-[#FFFFFF] via-[#FFF9EE] to-[#F1DFC1] border-2 border-[#E2C9A2] shadow-inner flex items-center justify-center">
+                          <PetSprite id={pet.id} size={58} />
                         </div>
 
                         <div className="flex-1 min-w-0">
@@ -420,8 +420,8 @@ export const ShopPanel: React.FC<ShopPanelProps> = ({
                               : 'bg-[#FAF5EB] border-[#E8D8BE]'
                       }`}
                     >
-                      <div className="shrink-0 w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-[#FFFDF7] border-2 border-[#E8D8BE] flex items-center justify-center">
-                        <RobotHatIcon id={hat.id} size={46} />
+                      <div className="pedestal-3d shrink-0 w-14 h-14 sm:w-15 sm:h-15 rounded-2xl bg-gradient-to-b from-[#FFFFFF] via-[#FFF9EE] to-[#F1DFC1] border-2 border-[#E2C9A2] shadow-inner flex items-center justify-center">
+                        <RobotHatIcon id={hat.id} size={50} />
                       </div>
 
                       <div className="flex-1 min-w-0">

@@ -559,28 +559,55 @@ export const TitleEmblem: React.FC<{ className?: string }> = ({ className = '' }
     aria-label="רובו-פיצה – טייקון אימפריית המסעדות הרובוטיות"
   >
     <defs>
-      <filter id="emblemShadow" x="-10%" y="-10%" width="120%" height="130%">
-        <feDropShadow dx="0" dy="6" stdDeviation="4" floodColor="#2B1B17" floodOpacity="0.32" />
+      <filter id="emblemShadow" x="-15%" y="-15%" width="130%" height="140%">
+        <feDropShadow dx="0" dy="6" stdDeviation="4" floodColor="#1E293B" floodOpacity="0.32" />
       </filter>
+      <radialGradient id="emblemRed3D" cx="32%" cy="24%" r="74%">
+        <stop offset="0%" stopColor="#FCA5A5" />
+        <stop offset="36%" stopColor="#EF4444" />
+        <stop offset="82%" stopColor="#991B1B" />
+        <stop offset="100%" stopColor="#DC2626" />
+      </radialGradient>
+      <radialGradient id="emblemGold3D" cx="32%" cy="24%" r="74%">
+        <stop offset="0%" stopColor="#FEF9C3" />
+        <stop offset="40%" stopColor="#FDE047" />
+        <stop offset="85%" stopColor="#D97706" />
+        <stop offset="100%" stopColor="#FACC15" />
+      </radialGradient>
+      <radialGradient id="emblemHat3D" cx="34%" cy="24%" r="72%">
+        <stop offset="0%" stopColor="#FFFFFF" />
+        <stop offset="55%" stopColor="#F1F5F9" />
+        <stop offset="92%" stopColor="#CBD5E1" />
+        <stop offset="100%" stopColor="#E2E8F0" />
+      </radialGradient>
+      <linearGradient id="emblemVisor3D" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#334155" />
+        <stop offset="40%" stopColor="#0F172A" />
+        <stop offset="100%" stopColor="#020617" />
+      </linearGradient>
     </defs>
 
-    {/* Decorative gear-pizza crest behind title */}
-    <g transform="translate(210, 40)" filter="url(#emblemShadow)">
-      <circle cx="0" cy="0" r="32" fill="#E53935" stroke="#7F1D1D" strokeWidth="3" />
-      <circle cx="0" cy="0" r="24" fill="#FCD34D" />
-      {/* Robot eyes inside pizza badge */}
-      <rect x="-15" y="-9" width="30" height="16" rx="7" fill="#1E293B" />
-      <circle cx="-6" cy="-1" r="3.5" fill="#38BDF8" />
-      <circle cx="6" cy="-1" r="3.5" fill="#38BDF8" />
-      {/* Cute chef hat */}
+    {/* 3D Sculpted Robo-Pizza Mascot Crest behind title */}
+    <g transform="translate(210, 42)" filter="url(#emblemShadow)">
+      <circle cx="0" cy="0" r="33" fill="url(#emblemRed3D)" stroke="#7F1D1D" strokeWidth="1.2" />
+      <circle cx="0" cy="0" r="25" fill="url(#emblemGold3D)" />
+      <ellipse cx="-6" cy="-14" rx="11" ry="4" fill="#FFFFFF" opacity="0.45" />
+      {/* Glossy 3D Visor + Glowing Cyan Optics */}
+      <rect x="-16" y="-10" width="32" height="17" rx="8.5" fill="url(#emblemVisor3D)" stroke="#E2E8F0" strokeWidth="1.2" />
+      <circle cx="-6.5" cy="-1.5" r="3.8" fill="#38BDF8" />
+      <circle cx="6.5" cy="-1.5" r="3.8" fill="#38BDF8" />
+      <circle cx="-7.8" cy="-2.8" r="1.3" fill="#FFFFFF" />
+      <circle cx="5.2" cy="-2.8" r="1.3" fill="#FFFFFF" />
+      <path d="M-12 -6.5 Q0 -9 12 -6.5" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" fill="none" opacity="0.55" />
+      {/* Sculpted 3D Pleated Chef Hat */}
       <path
-        d="M-16 -24 C-22 -36 -8 -42 -2 -34 C2 -44 16 -40 16 -24 Z"
-        fill="#FFFFFF"
-        stroke="#2B1B17"
-        strokeWidth="2.5"
+        d="M-17 -24 C-23 -37 -8 -44 -1 -35 C4 -45 19 -41 17 -24 Z"
+        fill="url(#emblemHat3D)"
+        stroke="#64748B"
+        strokeWidth="1"
         strokeLinejoin="round"
       />
-      <rect x="-15" y="-26" width="30" height="7" rx="3" fill="#FFFFFF" stroke="#2B1B17" strokeWidth="2.2" />
+      <rect x="-15.5" y="-26.5" width="31" height="7.5" rx="3.2" fill="url(#emblemHat3D)" stroke="#94A3B8" strokeWidth="0.9" />
     </g>
 
     {/* Ribbon Banner */}
